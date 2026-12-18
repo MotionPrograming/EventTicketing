@@ -130,6 +130,9 @@ The database confirmed that the sold quantity never exceeded
 the available capacity.
 
 <img width="808" alt="MySQL Concurrency Verification" src="https://github.com/user-attachments/assets/09da1a2a-3408-4727-99bb-400aba0252a8" />
+
+To verify concurrency at the database level, I checked the ticket inventory directly in MySQL after sending 100 simultaneous booking requests. The ticket capacity was 50, and the final sold quantity was exactly 50, with zero remaining. The other 50 requests were rejected with HTTP 409. This confirms that the database-level atomic conditional update prevented overselling.
+
 ### 3. Configure Application Settings
 
 Configure the following settings using .NET User Secrets or environment variables:
