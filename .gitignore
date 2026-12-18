@@ -1,0 +1,74 @@
+
+# .NET Build Outputs
+
+**/bin/
+**/obj/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+publish/
+
+
+# IDE: JetBrains Rider / Visual Studio / VS Code
+
+.idea/
+.vs/
+.vscode/
+*.sln.iml
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+
+# Secrets and Local Configuration
+
+.env
+.env.*
+!.env.example
+
+**/appsettings.Development.json
+**/appsettings.*.local.json
+secrets.json
+secrets.*.json
+
+
+# Logs and Runtime Files
+
+*.log
+logs/
+Log/
+*.tmp
+*.temp
+
+
+# Python
+
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+.venv/
+venv/
+ENV/
+env/
+
+
+# Test and Coverage Outputs
+
+TestResults/
+coverage/
+coverage.*
+*.coverage
+*.trx
+
+# Local Test Data
+
+**/concurrency-results.json
+
+# OS Generated Files
+
+.DS_Store
+Thumbs.db
+desktop.ini
