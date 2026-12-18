@@ -1,15 +1,19 @@
 # Event Ticketing Backend
 
-An ASP.NET Core 8 REST API for event management, ticket reservations, inventory control, promo codes and refunds.
+An ASP.NET Core 8 REST API for event management, ticket reservations, inventory control, promo codes, refunds, and organizer revenue tracking.
 
 ## Technology Stack
 
-- C# / ASP.NET Core 8
-- Entity Framework Core 8
-- MySQL 8
-- ASP.NET Core Identity
-- JWT Authentication
-- Swagger / OpenAPI
+The assessment brief did not prescribe a specific programming language, framework, database, or technology stack. Therefore, I independently selected the following technologies based on the project requirements, my technical judgment, and suitability for building a reliable backend system.
+
+- **Language:** C#
+- **Framework:** ASP.NET Core 8
+- **ORM:** Entity Framework Core 8
+- **Database:** MySQL 8
+- **Authentication:** ASP.NET Core Identity
+- **Authorization:** JWT Bearer Authentication with role-based access control
+- **API Documentation:** Swagger / OpenAPI
+- **Concurrency Testing:** Python 3
 
 ## Features
 
@@ -19,85 +23,129 @@ An ASP.NET Core 8 REST API for event management, ticket reservations, inventory 
 - Ticket booking with quantity validation
 - Atomic inventory updates to prevent overbooking
 - Automatic expiration of unpaid reservations
-- Promo code validation
+- Promo code validation with usage limits
 - Refund processing
-- Organizer revenue calculation
+- Organizer revenue calculation after the 10% platform fee
 
-## Business Rules and Decisions
+## Business Rules and Technical Decisions
+
+### Technology Selection
+
+Since the task did not specify a mandatory technology stack, I chose ASP.NET Core 8 with C# and MySQL. This combination provides a suitable foundation for REST API development, relational data management, authentication, and transaction-based inventory operations.
 
 ### Reservation Expiration
-Unpaid reservations expire after 10 minutes. A background worker checks expired reservations every 30 seconds and releases their ticket inventory. Promo usage is also restored.
+
+Unpaid reservations expire automatically after 10 minutes. A background worker checks expired reservations every 30 seconds and releases their ticket inventory. Promo code usage is also restored when a reservation expires.
 
 ### Overbooking Prevention
-Ticket inventory is updated using an atomic conditional SQL UPDATE inside a database transaction.
+
+Ticket inventory is updated using an atomic conditional SQL `UPDATE` inside a database transaction. This ensures that concurrent booking requests cannot reserve more tickets than the available capacity.
 
 ### Refund Policy
-Full refunds are allowed before the event's configured RefundCutoffUtc. Refunds after the cutoff are rejected. Refunded ticket inventory is released. Promo usage is not restored after refunds.
+
+Full refunds are allowed before the event's configured `RefundCutoffUtc`. Refund requests after the cutoff are rejected.
+
+When a booking is refunded, its ticket inventory is released. Promo code usage is not restored after a refund. This is an intentional business rule to prevent repeated use of limited promotional offers.
 
 ### Payment
-The payment endpoint is currently a demo implementation. A real payment gateway is required for production.
+
+The payment endpoint currently uses a demo implementation. A real payment gateway integration would be required for production.
 
 ### Organizer Revenue
+
 The platform fee is 10% of net revenue after refunds.
 
 ## Verified Concurrency Test
 
-A separate event with 50 tickets was tested using 100 concurrent booking requests.
+A separate test event with a capacity of 50 tickets was used to verify the system under concurrent booking requests.
+
+The test script sent 100 simultaneous booking requests.
 
 | Measurement | Result |
 |---|---:|
 | Total requests | 100 |
-| Successful (HTTP 201) | 50 |
-| Rejected (HTTP 409) | 50 |
-| Capacity | 50 |
-| Final Sold | 50 |
-| Remaining | 0 |
+| Successful bookings (HTTP 201) | 50 |
+| Rejected bookings (HTTP 409) | 50 |
+| Ticket capacity | 50 |
+| Final tickets sold | 50 |
+| Remaining tickets | 0 |
+
 
 **Result: PASS — No overselling occurred.**
 
-Final inventory was independently verified in MySQL.
+The final inventory was independently verified against the MySQL database.
+
+### Concurrency Test Execution Evidence
+
+The following screenshot shows the actual execution output of the concurrency test.
+
+![Concurrency Test Output](https://private-user-images.githubusercontent.com/181765640/748323225-a3fa8f0a-6fd5-4de8-bb52-8e40456242b7.png)
 
 ## Verified Reservation Expiration Test
 
-50 pending reservations were given past expiry timestamps to accelerate testing.
+The reservation expiration mechanism was tested by moving 50 pending reservations' expiration timestamps into the past to accelerate the verification process.
 
-The background worker expired all 50 reservations.
+The background worker then processed the expired reservations and released their ticket inventory.
 
-- Expired reservations: 50
-- Sold inventory after expiration: 0
-- Remaining inventory: 50
+**Database verification:**
 
-**Result: PASS — Expired reservations released inventory.**
+| Measurement | Result |
+|---|---:|
+| Expired reservations | 50 |
+| Sold inventory after expiration | 0 |
+| Remaining inventory | 50 |
+
+**Result: PASS — All 50 expired reservations released their inventory.**
 
 ## Getting Started
 
 ### Requirements
+
 - .NET 8 SDK
 - MySQL 8
 - Python 3 (for concurrency testing)
 
-### Database
+### 1. Clone the Repository
 
-Create the database:
+```bash
+git clone https://github.com/MotionPrograming/EventTicketing.git
+cd EventTicketing
+```
+
+### 2. Create the Database
+
+Create a MySQL database:
 
 ```sql
 CREATE DATABASE event_ticketing
 CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 ```
+### Database-Level Concurrency Verification
 
-### Configuration
+After the concurrent booking test, the ticket inventory was
+verified directly in MySQL.
 
-Configure these values using .NET User Secrets or environment variables:
+The database confirmed that the sold quantity never exceeded
+the available capacity.
 
-- ConnectionStrings__DefaultConnection
-- Jwt__Key
-- Jwt__Issuer
-- Jwt__Audience
+<img width="808" alt="MySQL Concurrency Verification" src="https://github.com/user-attachments/assets/09da1a2a-3408-4727-99bb-400aba0252a8" />
+### 3. Configure Application Settings
 
-Never commit real credentials or JWT secrets.
+Configure the following settings using .NET User Secrets or environment variables:
 
-### Apply Migrations
+```env
+ConnectionStrings__DefaultConnection=YOUR_MYSQL_CONNECTION_STRING
+Jwt__Key=YOUR_SECURE_JWT_SECRET
+Jwt__Issuer=EventTicketing.Api
+Jwt__Audience=EventTicketing.Client
+```
+
+An `.env.example` file is included as a configuration reference.
+
+Never commit real database credentials or JWT secrets.
+
+### 4. Restore Dependencies and Apply Migrations
 
 ```bash
 cd EventTicketing.Api
@@ -105,35 +153,40 @@ dotnet restore
 dotnet ef database update
 ```
 
-### Run API
+### 5. Run the API
 
 ```bash
-dotnet run --urls http://localhost:5152
+dotnet run --urls "http://localhost:5152"
 ```
 
-Swagger: http://localhost:5152/swagger
+### 6. Access API Documentation and Health Check
 
-Health check: http://localhost:5152/health
+- Swagger: http://localhost:5152/swagger
+- Health Check: http://localhost:5152/health
 
-## Concurrency Test
+## Running the Concurrency Test
 
-With the API running:
+Start the API first, then open another terminal:
 
 ```bash
+cd EventTicketing/EventTicketing.Api
 python3 concurrency_test.py
 ```
 
-My Output:
+The script registers test accounts, creates a separate test event with limited ticket capacity, and sends 100 concurrent booking requests.
 
-<img width="918" height="379" alt="image" src="https://github.com/user-attachments/assets/a3fa8f0a-6fd5-4de8-bb52-8e40456242b7" />
-
-
-
-The script creates a separate test event and customer. An Organizer account is required.
+An Organizer account is required for event creation.
 
 ## Known Limitations and Future Improvements
 
-- Payment gateway integration is not implemented.
-- Frontend is not included.
-- Automated unit and integration test projects should be added.
-- Production deployment requires additional monitoring, logging and security hardening.
+- Real payment gateway integration is not implemented; the payment endpoint is currently for demonstration.
+- A frontend for browsing events, booking tickets, and viewing My Bookings is not included.
+- Dedicated automated unit and integration test projects should be added.
+- Production deployment would require additional monitoring, structured logging, and security hardening.
+- Further improvements could include payment webhook handling, distributed background processing, and more comprehensive API testing.
+
+## Project Status
+
+The backend implementation, database migrations, concurrency verification, and reservation expiration verification have been completed.
+
+The repository includes the implementation history through Git commits, setup documentation, and test execution evidence.
