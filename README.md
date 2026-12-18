@@ -118,6 +118,7 @@ The following screenshot shows the actual execution output of the concurrency te
 
 ![Concurrency Test Output](https://private-user-images.githubusercontent.com/181765640/748323225-a3fa8f0a-6fd5-4de8-bb52-8e40456242b7.png)
 
+
 ### Database-Level Verification
 
 After the concurrent booking test, the ticket inventory was independently verified directly in MySQL.
