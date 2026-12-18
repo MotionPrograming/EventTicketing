@@ -123,6 +123,10 @@ With the API running:
 python3 concurrency_test.py
 ```
 
+My Output:
+![Uploading image.png…]()
+
+
 The script creates a separate test event and customer. An Organizer account is required.
 
 ## Known Limitations and Future Improvements
