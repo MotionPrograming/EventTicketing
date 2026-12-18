@@ -114,9 +114,14 @@ The Python test script sent 100 simultaneous booking requests.
 
 ### Concurrency Test Execution Evidence
 
-The following screenshot shows the actual execution output of the concurrency test.
+The following screenshot shows the actual execution output of the
+concurrency test, where 100 simultaneous booking requests were sent
+against a ticket capacity of 50.
 
-![Concurrency Test Output](https://private-user-images.githubusercontent.com/181765640/748323225-a3fa8f0a-6fd5-4de8-bb52-8e40456242b7.png)
+<img width="837" height="376" alt="image" src="https://github.com/user-attachments/assets/0ca86cc3-2ec4-4f2d-89a0-91698725a65a" />
+
+**Verified Result:** 50 successful bookings, 50 rejected requests,
+and zero overselling.
 
 
 ### Database-Level Verification
